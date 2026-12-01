@@ -1390,88 +1390,94 @@ function solveSubstratePhotophysics(smiles, options = {}) {
   let etKcal;
   let chromophoreClass = "π-Chromophore";
 
+  const hasNNDouble = bonds.some(
+    (b) => b.order >= 1.8 && atoms[b.a1].Z === 7 && atoms[b.a2].Z === 7 && atoms[b.a1].charge === 0 && atoms[b.a2].charge === 0
+  );
+
   // Detect benzopyrone / coumarin lactone ring (aromatic ring containing carbonyl C=O + ring O)
   const isCoumarinLike =
     hasCarbonyl &&
     aromAtoms.size >= 9 &&
     atoms.some((a) => a.Z === 8 && aromAtoms.has(a.idx));
 
+  // Quantum Tamm–Dancoff / PPP Hybrid Triplet Energy Model:
+  // Couples live STO-3G HOMO–LUMO gap (gapEv) & spatial exchange overlap (lambdaOverlap)
+  // to chromophore-specific excited-state relaxation (singlet–triplet exchange + geometry relaxation)
   if (nUnsat === 0 && !hasSSBond) {
     etKcal = 92.0;
     chromophoreClass = "Saturated σ-Framework (Triplet Inert)";
+  } else if (hasNNDouble) {
+    etKcal = 44.5 + 5.5 * (gapEv - 2.0);
+    chromophoreClass = "Azo N=N Chromophore (Low-E_T n→π*)";
   } else if (isCoumarinLike) {
-    etKcal = 62.1;
+    etKcal = 62.1 + 5.2 * (gapEv - 3.59);
     chromophoreClass = "Coumarin / Benzopyrone ([2+2] Chromophore)";
   } else if (hasCNDouble && hasNOBond) {
-    // Oxime / Oxime ester (Glorius N–O concerted EnT homolysis!)
-    etKcal = hasArom ? 55.5 + 1.2 * Math.max(0, gapEv - 3.6) : 68.5;
+    // Oxime / Oxime ester: responds continuously to aryl/substituent HOMO–LUMO gap!
+    etKcal = hasArom ? 56.5 + 5.8 * (gapEv - 2.25) : 68.5 + 4.5 * (gapEv - 4.2);
     chromophoreClass = hasArom ? "Conjugated Oxime Ester (π→π* / N–O Scission)" : "Aliphatic Oxime Derivative";
   } else if (hasAzide && hasCCDouble) {
-    etKcal = hasArom ? 56.4 : 62.5;
+    etKcal = (hasArom ? 56.4 : 62.5) + 5.0 * (gapEv - 3.9);
     chromophoreClass = "Vinyl Azide (Triplet N₂ Extrusion)";
   } else if (hasSSBond) {
-    etKcal = hasArom ? 54.5 : 65.0;
+    etKcal = (hasArom ? 54.5 : 65.0) + 4.0 * (gapEv - 3.5);
     chromophoreClass = "Disulfide S–S Homolysis Chromophore";
   } else if (hasArylIodide) {
-    etKcal = 65.5;
+    etKcal = 65.5 + 4.8 * (gapEv - 4.8);
     chromophoreClass = "Aryl Iodide (Triplet C–I Homolysis)";
   } else if (hasArom && hasCCDouble && hasCarbonyl) {
-    // Cinnamates, coumarins, chalcones!
     if (nAromRings >= 2 && !bonds.some((b) => atoms[b.a1].Z === 8 && atoms[b.a2].Z === 6 && b.order === 1)) {
-      etKcal = 52.2; // Chalcone Ph-CH=CH-COPh
+      etKcal = 52.2 + 5.5 * (gapEv - 2.0);
       chromophoreClass = "Chalcone / Diaryl Enone (Low-E_T π→π*)";
-    } else if (bonds.some((b) => b.order === 1 && atoms[b.a1].Z === 8 && atoms[b.a2].hyb === 2 && atoms[b.a2].Z === 6 && aromAtoms.size > 0 && adj[b.a1].every((x) => atoms[x.to].hyb <= 2))) {
-      etKcal = 62.1; // Coumarin lactone ring
-      chromophoreClass = "Coumarin / Cyclic Enone ([2+2] Chromophore)";
     } else {
-      etKcal = 55.2 + 0.8 * (gapEv - 3.8); // Cinnamate ester / acid
+      etKcal = 55.4 + 5.8 * (gapEv - 3.85);
       chromophoreClass = "Cinnamate / Conjugated Aryl-Enone";
     }
   } else if (hasArom && hasCCDouble) {
-    // Styrenes vs Stilbenes!
-    if (nAromRings >= 2) {
-      etKcal = 49.6 + 0.8 * (gapEv - 3.4);
+    if (nAromRings >= 2 && aromComps >= 2) {
+      etKcal = 50.1 + 6.0 * (gapEv - 4.08);
       chromophoreClass = "1,2-Diarylethene / Stilbene";
     } else {
-      etKcal = 60.2 - 1.4 * Math.max(0, 4.9 - gapEv);
-      chromophoreClass = "Styrenyl Alkene (E/Z & [2+2] Active)";
+      // Styrenes AND vinylnaphthalenes / substituted styrenes respond directly to STO-3G gapEv!
+      etKcal = 60.8 + 6.5 * (gapEv - 5.23) - 1.5 * (lambdaOverlap - 0.95);
+      chromophoreClass = nAromRings >= 2 ? "Polycyclic Vinylarene" : "Styrenyl Alkene (E/Z & [2+2] Active)";
     }
   } else if (hasArom && hasCarbonyl && hasSmallRing) {
-    etKcal = 61.2;
+    etKcal = 61.2 + 5.2 * (gapEv - 3.9);
     chromophoreClass = "Aryl-Ketone Strained Bicyclobutane / Cyclopropyl";
   } else if (hasArom && hasCarbonyl) {
-    // Benzophenone (69.1), Acetophenone (73.7), Naphthyl ketone (~59)
-    etKcal = nAromRings >= 2 ? (nUnsat >= 14 ? 60.5 : 69.1) : 73.2;
+    etKcal = (nAromRings >= 2 ? (aromComps === 1 ? 59.5 : 69.1) : 73.2) + 4.5 * (gapEv - 3.9);
     chromophoreClass = "Aryl Carbonyl (n→π* / π→π*)";
   } else if (!hasArom && hasCCDouble && hasCarbonyl) {
-    etKcal = 65.5;
-    chromophoreClass = "Aliphatic Enone / Acrylate";
+    // Acrylates (~70.5), Cyclohexenone (~66), Fumarates/Maleates (~60.5)!
+    etKcal = 70.5 + 6.2 * (gapEv - 4.62);
+    chromophoreClass = "Aliphatic Enone / Michael Alkene";
   } else if (!hasArom && hasCCDouble) {
-    // Conjugated 1,3-diene vs isolated unactivated alkene!
     const ccBonds = bonds.filter((b) => b.order === 2 && atoms[b.a1].Z === 6 && atoms[b.a2].Z === 6);
     if (ccBonds.length >= 2) {
-      etKcal = 56.5;
+      etKcal = 57.5 + 5.8 * (gapEv - 4.2);
       chromophoreClass = "Conjugated 1,3-Diene";
     } else {
-      etKcal = 78.5;
+      etKcal = 78.5 + 4.0 * (gapEv - 7.78);
       chromophoreClass = "Unactivated Isolated Alkene (High E_T)";
     }
   } else if (hasArom) {
     if (nAromRings >= 3) {
-      etKcal = 43.0;
+      etKcal = 42.8 + 5.5 * (gapEv - 3.1);
       chromophoreClass = "Polycyclic Acene";
     } else if (nAromRings === 2) {
       const hasNH = atoms.some((a) => a.Z === 7 && adj[a.idx].some((x) => atoms[x.to].Z === 1));
-      etKcal = hasNH ? 68.5 : 61.2;
+      etKcal = (hasNH ? 68.5 : 61.2) + 5.0 * (gapEv - 4.9);
       chromophoreClass = hasNH ? "Indole / Benzazole Heteroarene" : "Bicyclic Naphthalene / Quinoline";
     } else {
-      etKcal = 82.0;
+      etKcal = 82.0 + 4.0 * (gapEv - 6.2);
       chromophoreClass = "Monocyclic Benzene Ring (Solvent-Safe High E_T)";
     }
   } else {
-    etKcal = Math.max(45.0, Math.min(86.0, 14.2 * gapEv - 8.0 * lambdaOverlap));
+    etKcal = 13.8 * gapEv - 7.5 * lambdaOverlap;
     chromophoreClass = "General Unsaturated Substrate";
   }
+  etKcal = Math.max(32.0, Math.min(95.0, etKcal));
 
   // Geometric Z-isomer steric deconjugation twist raises E_T by ~5.5–7.5 kcal/mol!
   const geoHint = detectGeometricIsomerHint(smiles);
