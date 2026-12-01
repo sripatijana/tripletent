@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripletEnT Studio — Photocatalyst vs. Substrate Energy-Transfer Compatibility Engine</title>
+  <meta name="description" content="Predict Dexter Triplet Energy Transfer (EnT) feasibility vs. competing Single-Electron Transfer (SET) photoredox across 20 Ir, Ru, and organic photocatalysts, E→Z photoisomerization PSS ratios, and [2+2] cycloadditions." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+  <script async src="https://unpkg.com/@rdkit/rdkit/dist/RDKit_minimal.js"></script>
+  <script async src="https://jsme-editor.github.io/dist/jsme/jsme.nocache.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+            <line x1="8" y1="14" x2="21" y2="14" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
+            <line x1="27" y1="22" x2="40" y2="22" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <line x1="8" y1="35" x2="21" y2="35" stroke="#64748b" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="27" y1="35" x2="40" y2="35" stroke="#64748b" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M19 15 C24 15, 24 21, 29 21" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="29" cy="21" r="2.5" fill="#10b981"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">
+            TripletEnT Studio
+            <span class="badge-pill">Dexter EnT vs. SET</span>
+          </h1>
+          <p class="brand-subtitle">
+            Quantum Triplet Sensitization Feasibility, Competing Photoredox Screening, E→Z Isomerization &amp; [2+2] Compatibility
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="status-chip">
+          <span class="status-dot"></span>
+          <span id="engineStatusText">20 Sensitizers · STO-3G Ready</span>
+        </span>
+        <button type="button" class="btn btn-sm" id="themeToggleBtn">☀️ Daylight Lab</button>
+        <a class="btn btn-sm" href="https://sripatijana.github.io/photoredox-toolkit/" target="_blank" rel="noopener">⚡ Photoredox Toolkit</a>
+        <a class="btn btn-sm" href="https://sripatijana.github.io/quantumfmo/" target="_blank" rel="noopener">⚛️ QuantumFMO</a>
+        <a class="btn btn-sm" href="https://sripatijana.github.io/useful-links.html" target="_blank" rel="noopener">← sripatijana.github.io</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="mode-nav-wrap">
+    <nav class="mode-tabs" aria-label="TripletEnT Modes">
+      <button type="button" class="mode-tab active" data-mode="screening">
+        <span class="mode-tab-kicker">Mode 01 · Catalyst Compatibility</span>
+        <span class="mode-tab-label">20-Photocatalyst Dexter EnT vs. SET Matrix</span>
+      </button>
+      <button type="button" class="mode-tab" data-mode="isomerization">
+        <span class="mode-tab-kicker">Mode 02 · Directional Isomerization</span>
+        <span class="mode-tab-label">Contra-Thermodynamic E → Z PSS Predictor</span>
+      </button>
+      <button type="button" class="mode-tab" data-mode="bimolecular">
+        <span class="mode-tab-kicker">Mode 03 · Cross-Reaction Design</span>
+        <span class="mode-tab-label">[2+2] Cycloaddition &amp; Partner Orthogonality</span>
+      </button>
+    </nav>
+  </div>
+
+  <main class="main-container">
+    <!-- =================================================================== -->
+    <!-- MODE 01: SUBSTRATE vs. 20-PHOTOCATALYST COMPATIBILITY MATRIX        -->
+    <!-- =================================================================== -->
+    <section id="panel-screening" class="mode-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Substrate Input &amp; Photoreactor Conditions</h2>
+            <p class="card-subtitle">
+              Computes substrate E_T(T₁), UV cutoff λ_onset, and redox potentials E_ox / E_red from 3D STO-3G orbitals, then tests all 20 Ir, Ru, and organic sensitizers for Dexter EnT vs. competing SET.
+            </p>
+          </div>
+          <div style="min-width: 360px;">
+            <select id="screenPresetSelect"></select>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field-group">
+            <label class="field-label" for="screenSmilesInput">
+              <span>Substrate SMILES</span>
+              <span id="screenChromophoreBadge" class="mono" style="color: var(--accent-blue-led);"></span>
+            </label>
+            <div class="input-with-tools">
+              <input type="text" id="screenSmilesInput" class="mono" value="CC(=NOC(=O)c1ccccc1)c1ccccc1" spellcheck="false" />
+              <button type="button" class="btn btn-sm" data-sketch-target="screenSmilesInput">✏️ Draw 2D</button>
+              <button type="button" class="btn btn-sm" data-lookup-target="screenSmilesInput">🔍 Name/CAS</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="screenConcInput">[Substrate] (M)</label>
+            <input type="number" id="screenConcInput" value="0.10" min="0.005" max="2.0" step="0.01" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="screenLedSelect">Kessil LED Wavelength Filter</label>
+            <select id="screenLedSelect">
+              <option value="all">All LED Wavelengths (365–550 nm)</option>
+              <option value="365">365 nm UV LED</option>
+              <option value="390">390 nm Purple LED</option>
+              <option value="405">405 nm Violet LED</option>
+              <option value="427">427 nm Royal Blue LED</option>
+              <option value="450">450–456 nm Blue LED</option>
+              <option value="525">525 nm Green LED</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="runScreenBtn">⚡ Screen Sensitizers</button>
+        </div>
+
+        <!-- Optional Experimental Overrides -->
+        <div class="override-row">
+          <div class="field-group">
+            <label class="field-label" for="overrideEtInput">Optional Exp./DFT E_T Override (kcal/mol)</label>
+            <input type="number" id="overrideEtInput" placeholder="Auto (Quantum STO-3G)" step="0.5" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="overrideEoxInput">Optional CV E_ox(Sub•⁺/Sub) Override (V vs. SCE)</label>
+            <input type="number" id="overrideEoxInput" placeholder="Auto (Koopmans)" step="0.05" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="overrideEredInput">Optional CV E_red(Sub/Sub•⁻) Override (V vs. SCE)</label>
+            <input type="number" id="overrideEredInput" placeholder="Auto (Koopmans)" step="0.05" />
+          </div>
+        </div>
+
+        <div id="screenPresetNote" class="note-banner"></div>
+        <div id="screenErrorBanner" class="error-banner"></div>
+      </div>
+
+      <!-- 6 Photophysical KPI Cards -->
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Substrate E_T(T₁)</span><span>kcal/mol</span></div>
+          <div class="kpi-value" id="kpiSubEt">—</div>
+          <div class="kpi-sub" id="kpiSubEtEv">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Direct UV Cutoff λ_onset</span><span>nm</span></div>
+          <div class="kpi-value" id="kpiSubLambda">—</div>
+          <div class="kpi-sub" id="kpiSubS1">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Oxidation E_ox</span><span>V vs. SCE</span></div>
+          <div class="kpi-value" id="kpiSubEox">—</div>
+          <div class="kpi-sub">Sub → Sub•⁺ + e⁻</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Reduction E_red</span><span>V vs. SCE</span></div>
+          <div class="kpi-value" id="kpiSubEred">—</div>
+          <div class="kpi-sub">Sub + e⁻ → Sub•⁻</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>#1 Recommended Sensitizer</span><span>Top Pick</span></div>
+          <div class="kpi-value" id="kpiTopPc" style="font-size: 0.92rem;">—</div>
+          <div class="kpi-sub" id="kpiTopPcSub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Clean EnT Catalysts</span><span>of 20</span></div>
+          <div class="kpi-value" id="kpiCleanCount">—</div>
+          <div class="kpi-sub" id="kpiWarnCount">—</div>
+        </div>
+      </div>
+
+      <!-- 3-Column Visual Workbench: Jablonski Diagram + Selectivity Quadrant + 3D T1 Biradical Spin Viewer -->
+      <div class="three-col-grid">
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Jablonski State &amp; Dexter Alignment</h3>
+              <p class="card-subtitle" id="jablonskiSubtitle">Click any catalyst row below to inspect</p>
+            </div>
+          </div>
+          <div id="jablonskiSvgBox" class="svg-chart-box"></div>
+        </div>
+
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">EnT vs. SET Selectivity Quadrant Map</h3>
+              <p class="card-subtitle">Green top-right quadrant = Exergonic EnT &amp; Endergonic SET</p>
+            </div>
+          </div>
+          <div id="quadrantSvgBox" class="svg-chart-box"></div>
+        </div>
+
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">3D T₁ Biradical Spin Density ρ(T₁)</h3>
+              <p class="card-subtitle">Shows where triplet excitation localizes</p>
+            </div>
+            <select id="t1CubeModeSelect" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.74rem;">
+              <option value="t1_spin">T₁ Spin Density</option>
+              <option value="homo">HOMO Lobes</option>
+              <option value="lumo">LUMO Lobes</option>
+            </select>
+          </div>
+          <div class="viewer-3d-wrap">
+            <div class="viewer-overlay-badge" id="t1SpinTopBadge">T₁ Spin Sites</div>
+            <div id="t1Mol3dContainer"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Sandros & Rehm-Weller KaTeX Formulation -->
+      <div class="card">
+        <div class="two-col-grid">
+          <div class="math-box">
+            <div class="math-box-title">1. Sandros Diffusion-Limited Dexter Energy Transfer &amp; Stern–Volmer Quenching</div>
+            <div id="katexDexterEq"></div>
+          </div>
+          <div class="math-box">
+            <div class="math-box-title">2. Rehm–Weller Competing Photoredox Electron Transfer (SET Check)</div>
+            <div id="katexRehmWellerEq"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 20-Photocatalyst Ranked Compatibility Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Ranked Photocatalyst Compatibility Matrix (Click any row to update Jablonski diagram)</h3>
+            <p class="card-subtitle">Sorted by selective EnT compatibility score (high Stern–Volmer Φ_EnT, no competing SET, visible-light preference)</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="ent-table" id="screenCatalystTable">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Photocatalyst</th>
+                <th>Recommended LED</th>
+                <th>E_T(PC*) (kcal/mol)</th>
+                <th>τ_T (µs)</th>
+                <th>ΔG_EnT (kcal/mol)</th>
+                <th>log₁₀ k_EnT</th>
+                <th>Quenched Φ_EnT</th>
+                <th>ΔG_SET,ox</th>
+                <th>ΔG_SET,red</th>
+                <th>Mechanistic Verdict</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODE 02: CONTRA-THERMODYNAMIC E -> Z PHOTOISOMERIZATION PREDICTOR   -->
+    <!-- =================================================================== -->
+    <section id="panel-isomerization" class="mode-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Contra-Thermodynamic E → Z Alkene Photoisomerization (Photostationary State Z:E Predictor)</h2>
+            <p class="card-subtitle">
+              Identifies sensitizers sitting inside the ΔE_T window between planar E-alkene (lower E_T) and twisted Z-alkene (higher E_T) to drive directional E → Z accumulation.
+            </p>
+          </div>
+          <div style="min-width: 360px;">
+            <select id="ezPresetSelect"></select>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="field-group">
+            <label class="field-label" for="ezSmilesE">
+              <span>Planar E-Isomer SMILES (Lower E_T)</span>
+              <span id="ezComputedEtE" class="mono" style="color: var(--accent-emerald);"></span>
+            </label>
+            <div class="input-with-tools">
+              <input type="text" id="ezSmilesE" class="mono" value="CCOC(=O)/C=C/c1ccccc1" spellcheck="false" />
+              <button type="button" class="btn btn-sm" data-sketch-target="ezSmilesE">✏️ Draw</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="ezSmilesZ">
+              <span>Twisted Z-Isomer SMILES (Higher E_T due to A¹,³ Strain)</span>
+              <span id="ezComputedEtZ" class="mono" style="color: var(--accent-amber);"></span>
+            </label>
+            <div class="input-with-tools">
+              <input type="text" id="ezSmilesZ" class="mono" value="CCOC(=O)/C=C\c1ccccc1" spellcheck="false" />
+              <button type="button" class="btn btn-sm" data-sketch-target="ezSmilesZ">✏️ Draw</button>
+              <button type="button" class="btn btn-primary" id="runEzBtn">⚡ Predict Z:E PSS</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ezPresetNote" class="note-banner"></div>
+        <div id="ezErrorBanner" class="error-banner"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Bell-Shaped Photostationary Z:E Enrichment Curve vs. Sensitizer Triplet Energy E_T</h3>
+            <p class="card-subtitle" id="ezCurveSubtitle">—</p>
+          </div>
+        </div>
+        <div id="ezBellCurveBox" class="svg-chart-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Ranked Sensitizers for Directional E → Z Photoisomerization</h3>
+        </div>
+        <div class="table-scroll">
+          <table class="ent-table" id="ezRankTable">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Photocatalyst</th>
+                <th>LED</th>
+                <th>E_T(PC*)</th>
+                <th>ΔG_EnT(E)</th>
+                <th>ΔG_EnT(Z)</th>
+                <th>k_EnT(E) / k_EnT(Z)</th>
+                <th>E Quenching Φ</th>
+                <th>Predicted PSS (Z : E)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODE 03: BIMOLECULAR [2+2] & CROSS-REACTION ORTHOGONALITY           -->
+    <!-- =================================================================== -->
+    <section id="panel-bimolecular" class="mode-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Bimolecular Cross-[2+2] &amp; Radical-Relay Sensitization Orthogonality</h2>
+            <p class="card-subtitle">
+              Tests whether a photocatalyst selectively excites Component A to T₁ without competitive triplet quenching or destructive SET with Partner B.
+            </p>
+          </div>
+          <div style="min-width: 360px;">
+            <select id="bimolPresetSelect"></select>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="field-group">
+            <label class="field-label" for="bimolSmilesA">
+              <span>Component A (Target Triplet Acceptor)</span>
+              <span id="bimolInfoA" class="mono" style="color: var(--accent-blue-led);"></span>
+            </label>
+            <div class="input-with-tools">
+              <input type="text" id="bimolSmilesA" class="mono" value="O=c1ccc2ccccc2o1" spellcheck="false" />
+              <button type="button" class="btn btn-sm" data-sketch-target="bimolSmilesA">✏️ Draw</button>
+              <button type="button" class="btn btn-sm" data-lookup-target="bimolSmilesA">🔍 Lookup</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="bimolSmilesB">
+              <span>Partner B (Ground-State Trap / Somophile, 2 equiv)</span>
+              <span id="bimolInfoB" class="mono" style="color: var(--accent-emerald);"></span>
+            </label>
+            <div class="input-with-tools">
+              <input type="text" id="bimolSmilesB" class="mono" value="CC(C)=C(C)C" spellcheck="false" />
+              <button type="button" class="btn btn-sm" data-sketch-target="bimolSmilesB">✏️ Draw</button>
+              <button type="button" class="btn btn-sm" data-lookup-target="bimolSmilesB">🔍 Lookup</button>
+              <button type="button" class="btn btn-primary" id="runBimolBtn">⚡ Test Orthogonality</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bimolPresetNote" class="note-banner"></div>
+        <div id="bimolErrorBanner" class="error-banner"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Bimolecular Sensitization &amp; Partner Compatibility Ranking</h3>
+            <p class="card-subtitle" id="bimolSummarySubtitle">—</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="ent-table" id="bimolRankTable">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Photocatalyst</th>
+                <th>LED</th>
+                <th>E_T(PC*)</th>
+                <th>ΔG_EnT (Comp. A)</th>
+                <th>ΔG_EnT (Partner B)</th>
+                <th>Selective EnT Share</th>
+                <th>Worst ΔG_SET (A or B)</th>
+                <th>Orthogonality Verdict</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 2D JSME Sketcher Modal -->
+  <div id="sketchModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">2D Molecular Structure Sketcher</h3>
+          <p class="card-subtitle">Draw your chromophore or alkene and transfer SMILES</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="closeSketchModalBtn">✕ Close</button>
+      </div>
+      <div id="jsmeContainer"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.85rem;">
+        <button type="button" class="btn" id="cancelSketchBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="useSketchSmilesBtn">Use Structure SMILES</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Name / CAS Lookup Modal -->
+  <div id="lookupModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Resolve Chemical Name or CAS</h3>
+          <p class="card-subtitle">Queries built-in library, PubChem, and OPSIN</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="closeLookupModalBtn">✕ Close</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="lookupQueryInput">Chemical Name or CAS</label>
+        <input type="text" id="lookupQueryInput" placeholder="e.g. coumarin, chalcone, 4-methoxystyrene" />
+      </div>
+      <div id="lookupStatusMsg" style="margin-top: 0.55rem; font-size: 0.8rem; color: var(--text-secondary);"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.9rem;">
+        <button type="button" class="btn" id="cancelLookupBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="runLookupBtn">Resolve to SMILES</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <div>
+      <strong>TripletEnT Studio</strong> · Open-Source Triplet Energy Transfer &amp; Photocatalyst Compatibility Platform · Built by
+      <a href="https://sripatijana.github.io/" target="_blank" rel="noopener">Dr. Sripati Jana</a>
+    </div>
+    <div class="mono">
+      STO-3G Photophysics · Sandros Dexter Kinetics · Rehm–Weller SET Competition · E→Z PSS
+    </div>
+  </footer>
+
+  <script src="ent_engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
