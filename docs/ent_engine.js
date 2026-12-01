@@ -180,18 +180,78 @@ const PHOTOCATALYST_LIBRARY = [
   },
   {
     id: "2czpn",
-    name: "2CzPN",
-    family: "TADF Organocatalyst",
+    name: "2CzPN (1,2-Bis(carbazol-9-yl)-4,5-dicyanobenzene)",
+    family: "Cyanoarene TADF (Metal-Free EnT)",
     etKcal: 60.6,
     tauUs: 4.20,
     lambdaMaxNm: 385,
-    ledMinNm: 395,
-    ledMaxNm: 435,
-    ledLabel: "405–427 nm LED",
+    ledMinNm: 390,
+    ledMaxNm: 456,
+    ledLabel: "405–456 nm Violet/Blue LED",
     eStarRed: 1.35,
     eStarOx: -1.18,
     eGroundRed: -1.45,
     eGroundOx: 1.62,
+  },
+  {
+    id: "3dpa2fbn",
+    name: "3DPA2FBN",
+    family: "Cyanoarene TADF (Metal-Free EnT)",
+    etKcal: 55.6,
+    tauUs: 4.80,
+    lambdaMaxNm: 402,
+    ledMinNm: 395,
+    ledMaxNm: 456,
+    ledLabel: "405–456 nm Blue LED",
+    eStarRed: 0.92,
+    eStarOx: -1.60,
+    eGroundRed: -1.92,
+    eGroundOx: 1.30,
+  },
+  {
+    id: "3czclipn",
+    name: "3CzClIPN",
+    family: "Cyanoarene TADF (Metal-Free EnT)",
+    etKcal: 54.4,
+    tauUs: 3.90,
+    lambdaMaxNm: 422,
+    ledMinNm: 405,
+    ledMaxNm: 456,
+    ledLabel: "427–456 nm Blue LED",
+    eStarRed: 1.56,
+    eStarOx: -0.93,
+    eGroundRed: -1.16,
+    eGroundOx: 1.79,
+  },
+  {
+    id: "3dpafipn",
+    name: "3DPAFIPN",
+    family: "Cyanoarene TADF (Metal-Free EnT)",
+    etKcal: 53.7,
+    tauUs: 4.50,
+    lambdaMaxNm: 418,
+    ledMinNm: 405,
+    ledMaxNm: 456,
+    ledLabel: "427–456 nm Blue LED",
+    eStarRed: 1.09,
+    eStarOx: -1.38,
+    eGroundRed: -1.59,
+    eGroundOx: 1.30,
+  },
+  {
+    id: "4dpaipn",
+    name: "4DPAIPN",
+    family: "Cyanoarene TADF (Metal-Free EnT)",
+    etKcal: 52.8,
+    tauUs: 5.40,
+    lambdaMaxNm: 442,
+    ledMinNm: 420,
+    ledMaxNm: 465,
+    ledLabel: "440–465 nm Blue LED",
+    eStarRed: 0.90,
+    eStarOx: -1.65,
+    eGroundRed: -1.52,
+    eGroundOx: 1.03,
   },
   {
     id: "ir_dfcf3ppy_dtbbpy",
@@ -256,7 +316,7 @@ const PHOTOCATALYST_LIBRARY = [
   {
     id: "4czipn",
     name: "4CzIPN",
-    family: "TADF Organocatalyst",
+    family: "Cyanoarene TADF (Metal-Free EnT)",
     etKcal: 53.0,
     tauUs: 5.10,
     lambdaMaxNm: 435,
@@ -1457,6 +1517,10 @@ function solveSubstratePhotophysics(smiles, options = {}) {
   );
   if (hasAlkylAmine) {
     eOxVsSce = Math.min(eOxVsSce, 0.85);
+  }
+  if (hasCNDouble && hasNOBond) {
+    // Acyl oxime esters are electron-deficient (resistant to single-electron oxidation up to ~+1.90 V vs SCE)
+    eOxVsSce = Math.max(eOxVsSce, 1.92);
   }
   eOxVsSce = Math.max(0.45, Math.min(2.55, eOxVsSce));
 

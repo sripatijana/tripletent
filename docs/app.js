@@ -241,6 +241,52 @@
     renderLatex($("katexRehmWellerEq"), tex2);
   }
 
+  function renderScreeningTableRows() {
+    if (!state.lastScreen) return;
+    const q = ($("pcSearchInput")?.value || "").trim().toLowerCase();
+    const fam = $("pcFamilyFilter")?.value || "all";
+
+    const filtered = state.lastScreen.rankedCatalysts.filter((r) => {
+      if (q && !r.pc.name.toLowerCase().includes(q) && !r.pc.family.toLowerCase().includes(q)) {
+        return false;
+      }
+      if (fam !== "all") {
+        if (fam === "Organo") {
+          return !r.pc.family.includes("Ir(III)") && !r.pc.family.includes("Ru(II)") && !r.pc.family.includes("TADF");
+        }
+        return r.pc.family.includes(fam);
+      }
+      return true;
+    });
+
+    const tbody = $("screenCatalystTable").querySelector("tbody");
+    tbody.innerHTML = filtered
+      .map(
+        (r) => `
+        <tr class="${r.rank === 1 ? "rank-1" : ""}" data-pc-row="${r.pc.id}" style="cursor:pointer;">
+          <td><strong>#${r.rank}</strong></td>
+          <td><strong>${escapeHtml(r.pc.name)}</strong><br/><span style="font-size:0.68rem;color:var(--text-muted);">${escapeHtml(r.pc.family)}</span></td>
+          <td>${escapeHtml(r.pc.ledLabel)}${r.directAbsWarning ? ' <span title="Substrate absorbs near LED!">⚠️UV</span>' : ""}</td>
+          <td><strong>${r.pc.etKcal.toFixed(1)}</strong></td>
+          <td>${r.pc.tauUs}</td>
+          <td style="color:${r.dG_EnT <= 0 ? "var(--accent-emerald)" : r.dG_EnT <= 3 ? "var(--accent-amber)" : "var(--accent-rose)"};">${r.dG_EnT >= 0 ? "+" : ""}${r.dG_EnT.toFixed(1)}</td>
+          <td>${r.logK_EnT.toFixed(2)}</td>
+          <td><strong>${r.phiEnTPct.toFixed(1)}%</strong></td>
+          <td style="color:${r.dG_SET_ox <= 1.5 ? "var(--accent-amber)" : "var(--text-secondary)"};">${r.dG_SET_ox >= 0 ? "+" : ""}${r.dG_SET_ox.toFixed(1)}</td>
+          <td style="color:${r.dG_SET_red <= 1.5 ? "var(--accent-amber)" : "var(--text-secondary)"};">${r.dG_SET_red >= 0 ? "+" : ""}${r.dG_SET_red.toFixed(1)}</td>
+          <td><span class="v-badge ${r.badgeClass}">${escapeHtml(r.verdict)}</span></td>
+        </tr>`
+      )
+      .join("");
+
+    tbody.querySelectorAll("[data-pc-row]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        state.selectedPcId = tr.getAttribute("data-pc-row");
+        updateSelectedCatalystInspector();
+      });
+    });
+  }
+
   function runScreeningMode() {
     const errEl = $("screenErrorBanner");
     errEl.style.display = "none";
@@ -283,33 +329,7 @@
 
       render3DTripletViewer(s, true);
       updateSelectedCatalystInspector();
-
-      const tbody = $("screenCatalystTable").querySelector("tbody");
-      tbody.innerHTML = res.rankedCatalysts
-        .map(
-          (r) => `
-          <tr class="${r.rank === 1 ? "rank-1" : ""}" data-pc-row="${r.pc.id}" style="cursor:pointer;">
-            <td><strong>#${r.rank}</strong></td>
-            <td><strong>${escapeHtml(r.pc.name)}</strong><br/><span style="font-size:0.68rem;color:var(--text-muted);">${escapeHtml(r.pc.family)}</span></td>
-            <td>${escapeHtml(r.pc.ledLabel)}${r.directAbsWarning ? ' <span title="Substrate absorbs near LED!">⚠️UV</span>' : ""}</td>
-            <td><strong>${r.pc.etKcal.toFixed(1)}</strong></td>
-            <td>${r.pc.tauUs}</td>
-            <td style="color:${r.dG_EnT <= 0 ? "var(--accent-emerald)" : r.dG_EnT <= 3 ? "var(--accent-amber)" : "var(--accent-rose)"};">${r.dG_EnT >= 0 ? "+" : ""}${r.dG_EnT.toFixed(1)}</td>
-            <td>${r.logK_EnT.toFixed(2)}</td>
-            <td><strong>${r.phiEnTPct.toFixed(1)}%</strong></td>
-            <td style="color:${r.dG_SET_ox <= 1.5 ? "var(--accent-amber)" : "var(--text-secondary)"};">${r.dG_SET_ox >= 0 ? "+" : ""}${r.dG_SET_ox.toFixed(1)}</td>
-            <td style="color:${r.dG_SET_red <= 1.5 ? "var(--accent-amber)" : "var(--text-secondary)"};">${r.dG_SET_red >= 0 ? "+" : ""}${r.dG_SET_red.toFixed(1)}</td>
-            <td><span class="v-badge ${r.badgeClass}">${escapeHtml(r.verdict)}</span></td>
-          </tr>`
-        )
-        .join("");
-
-      tbody.querySelectorAll("[data-pc-row]").forEach((tr) => {
-        tr.addEventListener("click", () => {
-          state.selectedPcId = tr.getAttribute("data-pc-row");
-          updateSelectedCatalystInspector();
-        });
-      });
+      renderScreeningTableRows();
     } catch (err) {
       errEl.textContent = err.message || String(err);
       errEl.style.display = "block";
@@ -534,6 +554,8 @@
 
     $("runScreenBtn").addEventListener("click", runScreeningMode);
     $("screenLedSelect").addEventListener("change", runScreeningMode);
+    $("pcSearchInput").addEventListener("input", renderScreeningTableRows);
+    $("pcFamilyFilter").addEventListener("change", renderScreeningTableRows);
     $("screenSmilesInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runScreeningMode(); });
     $("t1CubeModeSelect").addEventListener("change", (e) => {
       state.t1CubeMode = e.target.value;
@@ -630,7 +652,7 @@
       if (typeof window.initRDKitModule === "function") {
         clearInterval(rdTimer);
         const m = await E.initRDKit();
-        if (m) $("engineStatusText").textContent = "20 Sensitizers · STO-3G + RDKit Ready";
+        if (m) $("engineStatusText").textContent = "24 Sensitizers · STO-3G + RDKit Ready";
       }
     }, 300);
     setTimeout(() => clearInterval(rdTimer), 10000);

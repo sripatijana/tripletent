@@ -46,7 +46,7 @@
       <div class="header-actions">
         <span class="status-chip">
           <span class="status-dot"></span>
-          <span id="engineStatusText">20 Sensitizers · STO-3G Ready</span>
+          <span id="engineStatusText">24 Sensitizers · STO-3G Ready</span>
         </span>
         <button type="button" class="btn btn-sm" id="themeToggleBtn">☀️ Daylight Lab</button>
         <a class="btn btn-sm" href="https://sripatijana.github.io/photoredox-toolkit/" target="_blank" rel="noopener">⚡ Photoredox Toolkit</a>
@@ -173,7 +173,7 @@
           <div class="kpi-sub" id="kpiTopPcSub">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label"><span>Clean EnT Catalysts</span><span>of 20</span></div>
+          <div class="kpi-label"><span>Clean EnT Catalysts</span><span>of 24</span></div>
           <div class="kpi-value" id="kpiCleanCount">—</div>
           <div class="kpi-sub" id="kpiWarnCount">—</div>
         </div>
@@ -234,12 +234,22 @@
         </div>
       </div>
 
-      <!-- 20-Photocatalyst Ranked Compatibility Table -->
+      <!-- 24-Photocatalyst Ranked Compatibility Table -->
       <div class="card">
         <div class="card-header">
           <div>
             <h3 class="card-title">Ranked Photocatalyst Compatibility Matrix (Click any row to update Jablonski diagram)</h3>
-            <p class="card-subtitle">Sorted by selective EnT compatibility score (high Stern–Volmer Φ_EnT, no competing SET, visible-light preference)</p>
+            <p class="card-subtitle">Includes Ir(III), Ru(II), TADF Cyanoarenes (2CzPN, 4CzIPN, 3DPAFIPN, 3DPA2FBN, 3CzClIPN, 4DPAIPN), Ketones &amp; Organic Dyes</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+            <input type="text" id="pcSearchInput" placeholder="🔍 Search catalyst (e.g. 2CzPN, 4CzIPN, Ir)..." style="width: 245px; padding: 0.38rem 0.65rem; font-size: 0.78rem;" />
+            <select id="pcFamilyFilter" style="width: auto; padding: 0.38rem 0.6rem; font-size: 0.78rem;">
+              <option value="all">All Catalyst Families (24)</option>
+              <option value="TADF">Cyanoarene TADF (2CzPN / 4CzIPN...)</option>
+              <option value="Ir(III)">Iridium(III) Complexes</option>
+              <option value="Ru(II)">Ruthenium(II) Complexes</option>
+              <option value="Organo">Ketones, Flavins &amp; Xanthenes</option>
+            </select>
           </div>
         </div>
         <div class="table-scroll">
